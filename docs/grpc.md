@@ -12,7 +12,7 @@ bean the REST route uses, so validation, `@PreAuthorize`, metrics and logging ar
 
 | Repo | Proto | Services | Port |
 |---|---|---|---|
-| `fitz-net-api` | `src/main/proto/fitznet/api/v1/{user,permission,node,info,ai_chat,recipes}.proto` | `UserService`, `PermissionService`, `NodeService`, `InfoService`, `AiChatService`, `RecipeBookService`, `RecipeService`, `RecipeImageService` | `GRPC_PORT` (9090) |
+| `fitz-net-api` | `src/main/proto/fitznet/api/v1/{user,permission,node,info,ai_chat,recipes,fridge}.proto` | `UserService`, `PermissionService`, `NodeService`, `InfoService`, `AiChatService`, `RecipeBookService`, `RecipeService`, `RecipeImageService`, `FridgeService` | `GRPC_PORT` (9090) |
 | `GamerBell` | `src/main/proto/fitznet/gamerbell/v1/gamerbell.proto` | `GamerBellService` | `GRPC_PORT` (9090) |
 | `Fitz-Bot` | `src/main/proto/fitznet/bot/v1/bot.proto` | `BotService`, `LogService` | `GRPC_PORT` (9090) |
 
@@ -63,6 +63,8 @@ so `grpcurl -plaintext host:9090 list` works.
 | `GET /recipes`, `GET /recipes/ingredients` | `RecipeService/{ListRecipes,GetIngredientIndex}` |
 | `GET/PUT/DELETE /recipes/{id}`, `POST /recipes` | `RecipeService/{GetRecipe,UpdateRecipe,DeleteRecipe,CreateRecipe}` |
 | `POST /recipe-images`, `GET /recipe-images/{id}` | `RecipeImageService/{UploadRecipeImage,GetRecipeImage}` |
+| `GET /fridge`, `POST /fridge` | `FridgeService/{ListFridgeItems,CreateFridgeItem}` |
+| `PUT/DELETE /fridge/{id}` | `FridgeService/{UpdateFridgeItem,DeleteFridgeItem}` |
 
 Request, response and stream-event shapes for every `/ai/**` route and `AiChatService` RPC are in
 [`ai-chat-contract.md`](ai-chat-contract.md).
