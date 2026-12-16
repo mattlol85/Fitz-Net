@@ -12,7 +12,7 @@ bean the REST route uses, so validation, `@PreAuthorize`, metrics and logging ar
 
 | Repo | Proto | Services | Port |
 |---|---|---|---|
-| `fitz-net-api` | `src/main/proto/fitznet/api/v1/{user,permission,node,info,ai_chat,recipes,fridge}.proto` | `UserService`, `PermissionService`, `NodeService`, `InfoService`, `AiChatService`, `RecipeBookService`, `RecipeService`, `RecipeImageService`, `FridgeService` | `GRPC_PORT` (9090) |
+| `fitz-net-api` | `src/main/proto/fitznet/api/v1/{user,permission,node,info,ai_chat,recipes,fridge,christmas_tree}.proto` | `UserService`, `PermissionService`, `NodeService`, `InfoService`, `AiChatService`, `RecipeBookService`, `RecipeService`, `RecipeImageService`, `FridgeService`, `ChristmasTreeService` | `GRPC_PORT` (9090) |
 | `GamerBell` | `src/main/proto/fitznet/gamerbell/v1/gamerbell.proto` | `GamerBellService` | `GRPC_PORT` (9090) |
 | `Fitz-Bot` | `src/main/proto/fitznet/bot/v1/bot.proto` | `BotService`, `LogService` | `GRPC_PORT` (9090) |
 
@@ -65,6 +65,10 @@ so `grpcurl -plaintext host:9090 list` works.
 | `POST /recipe-images`, `GET /recipe-images/{id}` | `RecipeImageService/{UploadRecipeImage,GetRecipeImage}` |
 | `GET /fridge`, `POST /fridge` | `FridgeService/{ListFridgeItems,CreateFridgeItem}` |
 | `PUT/DELETE /fridge/{id}` | `FridgeService/{UpdateFridgeItem,DeleteFridgeItem}` |
+| `GET /christmas-tree` | `ChristmasTreeService/GetChristmasTreeStatus` |
+| `POST /christmas-tree/hubspace/{login,code}`, `DELETE /christmas-tree/hubspace` | `ChristmasTreeService/{LoginToHubspace,SubmitHubspaceCode,UnlinkHubspace}` |
+| `GET /christmas-tree/hubspace/devices`, `PUT /christmas-tree/device` | `ChristmasTreeService/{ListHubspaceDevices,SelectChristmasTreeDevice}` |
+| `GET /christmas-tree/tree`, `GET/PUT /christmas-tree/tree/state` | `ChristmasTreeService/{GetChristmasTree,GetChristmasTreeState,SetChristmasTreeState}` |
 
 Request, response and stream-event shapes for every `/ai/**` route and `AiChatService` RPC are in
 [`ai-chat-contract.md`](ai-chat-contract.md).
