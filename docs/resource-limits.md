@@ -11,13 +11,14 @@ Limits are about 1.5–2× the steady-state usage measured with `docker stats` o
 | Stack | Service | Observed | `mem_limit` | Notes |
 |---|---|---|---|---|
 | main | gamerbell | 431 MiB | 768m | JVM — see below |
-| main | fitz-net-api | 268 MiB | 640m | JVM — see below |
+| main | fitz-net-api | 268 MiB | 768m | JVM — see below. The OpenTelemetry agent (added later) used about 90 MiB more in a local test; re-measure in production |
 | main | fitz-net-website | 10 MiB | 128m | nginx static |
 | main | mongo | 124 MiB | 768m | WiredTiger cache sizes itself from the cgroup limit |
 | main | caddy | 22 MiB | 128m | |
 | main | marine-park-relay | not yet measured | 128m | .NET 10, workstation GC; rooms in memory. Re-measure with games running |
 | observability | loki | 210 MiB | 768m | query spikes |
 | observability | grafana | 259 MiB | 512m | |
+| observability | tempo | 90 MiB (local test) | 512m | re-measure in production |
 | observability | prometheus | 150 MiB | 512m | head-block compaction spikes |
 | observability | promtail | 118 MiB | 256m | |
 | observability | cadvisor | 87 MiB | 256m | |

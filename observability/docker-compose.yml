@@ -39,6 +39,8 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana-data:/var/lib/grafana
+      # Loki and Tempo data sources, linked both ways (docs/tracing.md).
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
     labels:
       caddy: logs.fitznet.org
       caddy.reverse_proxy: "{{upstreams 3000}}"
@@ -50,6 +52,25 @@ services:
     depends_on:
       - loki
       - prometheus
+      - tempo
+
+  tempo:
+    image: grafana/tempo:3.1.2
+    container_name: tempo
+    mem_limit: 512m
+    command: -config.file=/etc/tempo/config.yml
+    volumes:
+      - ./tempo/config.yml:/etc/tempo/config.yml:ro
+      - tempo-data:/var/tempo
+    # No auth, so no published ports: Grafana queries 3200 over the default
+    # network and the apps send OTLP to 4318 over fitznet.
+    expose:
+      - "3200"
+      - "4318"
+    networks:
+      - default
+      - fitznet
+    restart: unless-stopped
 
   promtail:
     image: grafana/promtail:3.6.0
@@ -123,6 +144,7 @@ volumes:
   loki-data:
   grafana-data:
   prometheus-data:
+  tempo-data:
 
 networks:
   fitznet:

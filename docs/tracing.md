@@ -12,7 +12,7 @@ One **correlation id** follows a request from the browser through every backend 
 | GamerBell WS | handshake header or `correlationId` query param, else the session id | `ButtonWebSocketHandler` |
 
 - MDC keys: `correlationId`, `requestId`, `transport` (`http`, `grpc`, `stomp`, `websocket`).
-- Logs: GamerBell's JSON logs include the keys; api and Fitz-Bot print `[correlationId]` in the console/file pattern.
+- Logs: GamerBell's JSON logs include the keys; api prints `[trace_id] [correlationId]` and Fitz-Bot `[correlationId]` in the console/file pattern.
 - Inbound ids must match `[A-Za-z0-9._:-]{1,64}`; anything else is replaced so a caller cannot forge log lines.
 - CORS exposes `X-Request-ID` / `X-Correlation-ID` so the browser can read them.
 - The ESP32 bell sends no id; GamerBell falls back to the WebSocket session id for it.
@@ -20,3 +20,46 @@ One **correlation id** follows a request from the browser through every backend 
 
 To follow a request: grab the `X-Correlation-ID` response header in the browser devtools and grep it in each service's logs.
 When adding an endpoint or transport, keep the id in the MDC for the whole call and add a test.
+
+## Trace waterfalls in Grafana
+
+`fitz-net-api` also records spans (HTTP, gRPC, repository and MongoDB calls) and sends them to Tempo, so Grafana can draw where a request spent its time. GamerBell, Fitz-Bot and the browser don't send spans yet: a trace starts when the request reaches the API.
+
+```
+fitz-net-api (OpenTelemetry Java agent) --OTLP/HTTP :4318--> tempo <--:3200-- grafana
+```
+
+- The agent is in the API image, off by default. `OTEL_JAVAAGENT_ENABLED=true` and the other `OTEL_*` variables in `docker-compose.yml` turn it on. `OTEL_SERVICE_NAME` must equal the container name, because the trace-to-logs link uses it as the Loki `container` label.
+- Tempo (`observability/tempo/config.yml`) keeps traces for 7 days. It has no auth, so its ports stay unpublished.
+- Grafana's `loki` and `tempo` data sources are provisioned from `observability/grafana/provisioning/datasources/`. They're read-only in the UI.
+- Query values in MongoDB spans are masked, and request bodies and auth headers aren't recorded. URL paths and query strings are, so never put secrets in them.
+- If Tempo is down, requests are unaffected. The API logs `Failed to export` errors and those spans are dropped.
+
+### Finding a trace
+
+In **Explore**:
+
+- **From a log line:** find the request in Loki, open the line and click **View trace**.
+- **From a correlation id:** pick `tempo`, choose **TraceQL** and run the query below. New traces take up to about 30 seconds to be searchable.
+
+```
+{span."http.response.header.x-correlation-id" = "web-1a2b3c4d"}
+```
+
+- **Slow requests**, without Prometheus scrapes and health checks:
+
+```
+{resource.service.name = "fitz-net-api" && kind = server && span.url.path !~ "/actuator.*" && duration > 500ms}
+```
+
+In a trace, open a span and click **Related logs** for its log lines. gRPC spans don't carry the correlation id, so start from the log line for those.
+
+### Rollout
+
+The live compose files have drifted from this repo ([resource-limits.md](resource-limits.md)), so copy the pieces across rather than overwriting the files.
+
+1. **Observability stack** (`/home/deploy/observability`): copy `tempo/` and `grafana/`, then add the `tempo` service, the `tempo-data` volume and Grafana's provisioning mount. Run `docker compose up -d tempo grafana`.
+2. **API image:** release and deploy `fitz-net-api`. Nothing is traced yet.
+3. **API settings** (`/opt/fitznet/compose.yml`): add the `OTEL_*` variables and the new `mem_limit`, then run `docker compose up -d --no-deps fitz-net-api`.
+
+To turn tracing off, set `OTEL_JAVAAGENT_ENABLED` to `"false"` and recreate the container.

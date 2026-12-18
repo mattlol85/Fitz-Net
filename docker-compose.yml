@@ -43,7 +43,7 @@ services:
   fitz-net-api:
     image: mattlol85/fitz-net-api:latest
     container_name: fitz-net-api
-    mem_limit: 640m
+    mem_limit: 768m
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
@@ -59,6 +59,16 @@ services:
       # Size the JVM heap from mem_limit (default is 25% of host RAM, which
       # ignores the container cap). 70% leaves headroom for metaspace/threads.
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+      # Traces go to Tempo in the observability stack (docs/tracing.md). The
+      # agent ships in the image, off by default; metrics and logs keep going to
+      # Prometheus and Loki. If Tempo is down, requests are unaffected.
+      OTEL_JAVAAGENT_ENABLED: "true"
+      OTEL_SERVICE_NAME: fitz-net-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      # Puts the correlation id on each HTTP span, so a trace is findable by it.
+      OTEL_INSTRUMENTATION_HTTP_SERVER_CAPTURE_RESPONSE_HEADERS: X-Correlation-ID
     networks:
       - fitznet
       - internal

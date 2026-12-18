@@ -1,0 +1,39 @@
+# Data sources Grafana loads at startup. Provisioned entries are read-only in
+# the UI: change them here and restart Grafana.
+#
+# The loki entry adopts the data source first created by hand in production, so
+# its name and uid must stay as they are: dashboards refer to that uid.
+apiVersion: 1
+
+datasources:
+  - name: loki
+    uid: ffd6jb2yz1ce8f
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    isDefault: true
+    jsonData:
+      # The 32-hex [trace id] in an API log line becomes a link to its trace.
+      derivedFields:
+        - name: TraceID
+          matcherRegex: '\[([0-9a-f]{32})\]'
+          url: '$${__value.raw}'
+          urlDisplayLabel: View trace
+          datasourceUid: tempo
+
+  - name: tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    jsonData:
+      # "Logs for this span": the service name is also the container name.
+      tracesToLogsV2:
+        datasourceUid: ffd6jb2yz1ce8f
+        spanStartTimeShift: '-5m'
+        spanEndTimeShift: '5m'
+        tags:
+          - key: service.name
+            value: container
+        customQuery: true
+        query: '{$${__tags}} |= "$${__trace.traceId}"'
