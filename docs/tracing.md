@@ -23,17 +23,19 @@ When adding an endpoint or transport, keep the id in the MDC for the whole call 
 
 ## Trace waterfalls in Grafana
 
-`fitz-net-api` also records spans (HTTP, gRPC, repository and MongoDB calls) and sends them to Tempo, so Grafana can draw where a request spent its time. GamerBell, Fitz-Bot and the browser don't send spans yet: a trace starts when the request reaches the API.
+`fitz-net-api` (HTTP, gRPC, repository and MongoDB calls) and GamerBell (HTTP, gRPC and GitHub calls) record spans and send them to Tempo, so Grafana can draw where a request spent its time. The browser doesn't send spans: a trace starts when the request reaches the service.
 
 ```
-fitz-net-api (OpenTelemetry Java agent) --OTLP/HTTP :4318--> tempo <--:3200-- grafana
+fitz-net-api, gamerbell (OpenTelemetry Java agent) --OTLP/HTTP :4318--> tempo <--:3200-- grafana
 ```
 
-- The agent is in the API image, off by default. `OTEL_JAVAAGENT_ENABLED=true` and the other `OTEL_*` variables in `docker-compose.yml` turn it on. `OTEL_SERVICE_NAME` must equal the container name, because the trace-to-logs link uses it as the Loki `container` label.
+- The agent is in both images, off by default. `OTEL_JAVAAGENT_ENABLED=true` and the other `OTEL_*` variables in `docker-compose.yml` turn it on. `OTEL_SERVICE_NAME` must equal the container name, because the trace-to-logs link uses it as the Loki `container` label.
 - Tempo (`observability/tempo/config.yml`) keeps traces for 7 days. It has no auth, so its ports stay unpublished.
 - Grafana's `loki` and `tempo` data sources are provisioned from `observability/grafana/provisioning/datasources/`. They're read-only in the UI.
 - Query values in MongoDB spans are masked, and request bodies and auth headers aren't recorded. URL paths and query strings are, so never put secrets in them.
-- If Tempo is down, requests are unaffected. The API logs `Failed to export` errors and those spans are dropped.
+- Spring gRPC's health check runs every few seconds. GamerBell keeps it out of Tempo with `OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED=false`. Don't set that on `fitz-net-api`: its check also queries MongoDB, and those calls would become separate traces. Use `kind = server` in searches to hide them.
+- GamerBell WebSocket messages (button presses) have no spans, only the `/ws` handshake does. Follow a press by `correlationId` in Loki.
+- If Tempo is down, requests are unaffected. The service logs `Failed to export` errors and those spans are dropped.
 
 ### Finding a trace
 
@@ -59,7 +61,7 @@ In a trace, open a span and click **Related logs** for its log lines. gRPC spans
 The live compose files have drifted from this repo ([resource-limits.md](resource-limits.md)), so copy the pieces across rather than overwriting the files.
 
 1. **Observability stack** (`/home/deploy/observability`): copy `tempo/` and `grafana/`, then add the `tempo` service, the `tempo-data` volume and Grafana's provisioning mount. Run `docker compose up -d tempo grafana`.
-2. **API image:** release and deploy `fitz-net-api`. Nothing is traced yet.
-3. **API settings** (`/opt/fitznet/compose.yml`): add the `OTEL_*` variables and the new `mem_limit`, then run `docker compose up -d --no-deps fitz-net-api`.
+2. **Images:** release and deploy `fitz-net-api` and GamerBell. Nothing is traced yet.
+3. **Settings** (`/opt/fitznet/compose.yml`): add each service's `OTEL_*` variables and the API's new `mem_limit`, then run `docker compose up -d --no-deps <service>` for one service at a time.
 
 To turn tracing off, set `OTEL_JAVAAGENT_ENABLED` to `"false"` and recreate the container.
