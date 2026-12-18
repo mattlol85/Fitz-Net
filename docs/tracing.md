@@ -12,7 +12,7 @@ One **correlation id** follows a request from the browser through every backend 
 | GamerBell WS | handshake header or `correlationId` query param, else the session id | `ButtonWebSocketHandler` |
 
 - MDC keys: `correlationId`, `requestId`, `transport` (`http`, `grpc`, `stomp`, `websocket`).
-- Logs: GamerBell's JSON logs include the keys; api prints `[trace_id] [correlationId]` and Fitz-Bot `[correlationId]` in the console/file pattern.
+- Logs: GamerBell's JSON logs include the keys; api and Fitz-Bot print `[trace_id] [correlationId]` in the console/file pattern.
 - Inbound ids must match `[A-Za-z0-9._:-]{1,64}`; anything else is replaced so a caller cannot forge log lines.
 - CORS exposes `X-Request-ID` / `X-Correlation-ID` so the browser can read them.
 - The ESP32 bell sends no id; GamerBell falls back to the WebSocket session id for it.
@@ -34,6 +34,8 @@ fitz-net-api, gamerbell (OpenTelemetry Java agent) --OTLP/HTTP :4318--> tempo <-
 - Grafana's `loki` and `tempo` data sources are provisioned from `observability/grafana/provisioning/datasources/`. They're read-only in the UI.
 - Query values in MongoDB spans are masked, and request bodies and auth headers aren't recorded. URL paths and query strings are, so never put secrets in them.
 - Spring gRPC's health check runs every few seconds. GamerBell keeps it out of Tempo with `OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED=false`. Don't set that on `fitz-net-api`: its check also queries MongoDB, and those calls would become separate traces. Use `kind = server` in searches to hide them.
+- The agent records the JVM's command line on every trace. Pass secrets as environment variables, never as arguments, or set `OTEL_RESOURCE_DISABLED_KEYS=process.command_args,process.command_line` as Fitz-Bot's deploy does.
+- Fitz-Bot can send spans too, but it runs on the Raspberry Pi, which can't reach Tempo. Its tracing stays off until there is a private route to port 4318 and the `OTEL_EXPORTER_OTLP_ENDPOINT` repository variable is set (see the Fitz-Bot README). Don't publish 4318 to the internet: it has no auth.
 - GamerBell WebSocket messages (button presses) have no spans, only the `/ws` handshake does. Follow a press by `correlationId` in Loki.
 - If Tempo is down, requests are unaffected. The service logs `Failed to export` errors and those spans are dropped.
 
