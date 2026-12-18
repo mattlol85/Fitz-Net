@@ -20,6 +20,15 @@ services:
       # Size the JVM heap from mem_limit (default is 25% of host RAM, which
       # ignores the container cap). 70% leaves headroom for metaspace/threads.
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+      # Tracing, as on fitz-net-api below (docs/tracing.md).
+      OTEL_JAVAAGENT_ENABLED: "true"
+      OTEL_SERVICE_NAME: gamerbell
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_INSTRUMENTATION_HTTP_SERVER_CAPTURE_RESPONSE_HEADERS: X-Correlation-ID
+      # Spring gRPC's health scheduler would otherwise record a trace every 5s.
+      OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED: "false"
     networks:
       - fitznet
       - internal

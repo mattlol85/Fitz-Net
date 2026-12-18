@@ -10,7 +10,7 @@ Limits are about 1.5–2× the steady-state usage measured with `docker stats` o
 
 | Stack | Service | Observed | `mem_limit` | Notes |
 |---|---|---|---|---|
-| main | gamerbell | 431 MiB | 768m | JVM — see below |
+| main | gamerbell | 431 MiB | 768m | JVM — see below. The OpenTelemetry agent (added later) used 80–100 MiB more in a local test; re-measure in production |
 | main | fitz-net-api | 268 MiB | 768m | JVM — see below. The OpenTelemetry agent (added later) used about 90 MiB more in a local test; re-measure in production |
 | main | fitz-net-website | 10 MiB | 128m | nginx static |
 | main | mongo | 124 MiB | 768m | WiredTiger cache sizes itself from the cgroup limit |
