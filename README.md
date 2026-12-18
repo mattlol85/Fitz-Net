@@ -32,7 +32,7 @@ Fitz-Net is a personal full-stack platform running on a Proxmox box at home. It 
 - **GamerBell + ESP32 bell** — a physical button that broadcasts presses to the site over WebSocket and updates its firmware over the air.
 - **Fitz-Bot** — Discord bot for voice milestones, media requests and Minecraft whitelisting over RCON.
 - **Marine Park relay** — WebSocket relay at `relay.fitznet.org` that lets friends join a [Marine Park](https://github.com/mattlol85/Marine-Park) game by a 6-character code, with no port forwarding.
-- **Observability** — Grafana, Loki, Promtail, Prometheus, cAdvisor and node-exporter, with a correlation ID traced through every request.
+- **Observability** — Grafana, Loki, Promtail, Tempo, Prometheus, cAdvisor and node-exporter, with a correlation ID traced through every request and API trace waterfalls.
 
 This repo is the **orchestration hub**: Docker Compose files, deploy scripts, the AI-node installer, cross-repo docs and the Claude Code agents/skills. Application code lives in the sibling repos.
 
@@ -50,7 +50,7 @@ graph TD
             Bell["GamerBell"]
             Relay["marine-park-relay"]
             Mongo[("MongoDB")]
-            Obs["Grafana · Loki · Prometheus"]
+            Obs["Grafana · Loki · Tempo · Prometheus"]
         end
         MC["Minecraft VM"]
     end
