@@ -29,6 +29,7 @@ so `grpcurl -plaintext host:9090 list` works.
 | `GET /info` | `InfoService/GetInfo` |
 | `POST /user/create` | `UserService/CreateUser` |
 | `POST /user/login` | `UserService/Login` |
+| `POST /user/change-password` (public) | `UserService/ChangePassword` |
 | `POST /user/read` | `UserService/ReadUser` |
 | `GET /user/me` | `UserService/GetMe` |
 | `GET /user/readAll` | `UserService/ListUsers` |
@@ -59,6 +60,7 @@ so `grpcurl -plaintext host:9090 list` works.
 | `GET /admin/users` | `PermissionService/ListUsers` |
 | `GET/PUT /admin/users/{u}/permissions` | `PermissionService/{GetUserPermissions,SetUserPermissions}` |
 | `POST/DELETE /admin/users/{u}/permissions/{p}` | `PermissionService/{GrantUserPermission,RevokeUserPermission}` |
+| `POST /admin/users/{u}/password-reset` | `PermissionService/ResetUserPassword` |
 | `GET /recipe-book`, `PUT /recipe-book` | `RecipeBookService/{GetRecipeBook,UpdateRecipeBook}` |
 | `GET /recipes`, `GET /recipes/ingredients` | `RecipeService/{ListRecipes,GetIngredientIndex}` |
 | `GET/PUT/DELETE /recipes/{id}`, `POST /recipes` | `RecipeService/{GetRecipe,UpdateRecipe,DeleteRecipe,CreateRecipe}` |
