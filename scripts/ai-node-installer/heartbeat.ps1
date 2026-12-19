@@ -55,7 +55,7 @@ $heartbeatState = Get-NodeHeartbeatState -OllamaAvailable $ollamaAvailable -Mode
 $status = $heartbeatState.Status
 $address = $heartbeatState.Address
 
-$heartbeat = @{
+$heartbeat = (Get-NodeHardwareSnapshot) + @{
     status  = $status
     models  = @($models)
     address = $address

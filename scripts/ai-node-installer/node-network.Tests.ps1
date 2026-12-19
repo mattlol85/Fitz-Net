@@ -1,6 +1,27 @@
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $here "node-network.ps1")
 
+Describe "Fitz-Net AI node hardware snapshot" {
+    It "converts KiB to whole MiB and sends bounded device names" {
+        Mock Get-CimInstance {
+            switch ($ClassName) {
+                'Win32_OperatingSystem' { [pscustomobject]@{ FreePhysicalMemory = 12287 } }
+                'Win32_Processor' { [pscustomobject]@{ Name = '  Fixture CPU  ' } }
+                'Win32_VideoController' { [pscustomobject]@{ Name = ('x' * 170) } }
+            }
+        }
+        $snapshot = Get-NodeHardwareSnapshot
+        $snapshot.cpu | Should Be 'Fixture CPU'
+        $snapshot.gpu.Length | Should Be 160
+        $snapshot.freeRamMiB | Should Be 11
+    }
+
+    It "omits unavailable telemetry without blocking registration" {
+        Mock Get-CimInstance { throw 'provider unavailable' }
+        (Get-NodeHardwareSnapshot).Count | Should Be 0
+    }
+}
+
 Describe "Fitz-Net AI node address selection" {
     It "selects a connected OpenVPN address in VPN mode" {
         Mock Get-NetIPAddress {

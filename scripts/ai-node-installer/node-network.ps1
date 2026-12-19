@@ -144,6 +144,28 @@ function Get-NodeGpuMemory {
     }
 }
 
+function Get-NodeHardwareSnapshot {
+    # Windows PowerShell 5.1 on the scheduled SYSTEM account. A missing WMI
+    # provider must not suppress the heartbeat or imply spare memory.
+    $snapshot = @{}
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem -OperationTimeoutSec 3 -ErrorAction Stop
+        if ($null -ne $os.FreePhysicalMemory -and $os.FreePhysicalMemory -ge 0) {
+            $snapshot.freeRamMiB = [int][math]::Floor($os.FreePhysicalMemory / 1024)
+        }
+    } catch { Write-Verbose 'Free RAM unavailable' }
+    foreach ($field in @('cpu', 'gpu')) {
+        $class = if ($field -eq 'cpu') { 'Win32_Processor' } else { 'Win32_VideoController' }
+        try {
+            $names = @(Get-CimInstance -ClassName $class -OperationTimeoutSec 3 -ErrorAction Stop |
+                ForEach-Object { $_.Name } | Where-Object { $_ } | Select-Object -Unique)
+            $name = ($names -join ', ').Trim()
+            if ($name) { $snapshot[$field] = $name.Substring(0, [math]::Min(160, $name.Length)) }
+        } catch { Write-Verbose "Hardware information unavailable for $field" }
+    }
+    return $snapshot
+}
+
 function Set-SplitTunnelProfile {
     param(
         [Parameter(Mandatory = $true)]
