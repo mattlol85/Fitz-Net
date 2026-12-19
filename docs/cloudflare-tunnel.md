@@ -27,6 +27,7 @@ Client ──https──▶ Cloudflare edge ──tunnel──▶ cloudflared �
 | `api.fitznet.org` | `http://caddy:80` | `http://api.fitznet.org` (API `caddy_1`) |
 | `lori.fitznet.org` | `http://caddy:80` | `http://lori.fitznet.org` (website `caddy_2`, Lori-Net) |
 | `relay.fitznet.org` | `http://caddy:80` | `http://relay.fitznet.org` (`marine-park-relay`, Marine Park join codes) |
+| `ai.fitznet.org` | `http://caddy:80` | `http://ai.fitznet.org` (`fitz-net-ai`, gated behind `--profile ai`; see [`ai-gateway-vm-handoff.md`](ai-gateway-vm-handoff.md)) |
 
 During the migration each service has **both** a legacy HTTPS site
 (`caddy_0`) and a tunnel `http://` site (`caddy_1`). An explicit `http://`

@@ -69,6 +69,13 @@ services:
       OTEL_LOGS_EXPORTER: none
       # Puts the correlation id on each HTTP span, so a trace is findable by it.
       OTEL_INSTRUMENTATION_HTTP_SERVER_CAPTURE_RESPONSE_HEADERS: X-Correlation-ID
+      # Local AI gateway integration (Fitz-Net#95/#99, fitz-net-api#92/#93).
+      # Safe defaults keep existing deploys unchanged until enabled in .env.
+      FITZ_AI_SERVICE_TOKEN: ${FITZ_AI_SERVICE_TOKEN:-}
+      FITZ_AI_GATEWAY_ENABLED: ${FITZ_AI_GATEWAY_ENABLED:-false}
+      FITZ_AI_GATEWAY_URL: ${FITZ_AI_GATEWAY_URL:-http://fitz-net-ai:8080}
+      FITZ_AI_GATEWAY_TIMEOUT: ${FITZ_AI_GATEWAY_TIMEOUT:-10m}
+      FITZ_AI_DAILY_LIMIT: ${FITZ_AI_DAILY_LIMIT:-500}
     networks:
       - fitznet
       - internal
@@ -79,9 +86,14 @@ services:
     labels:
       # Legacy direct path (router 80/443 -> Caddy, Let's Encrypt cert).
       caddy_0: api.fitznet.doomdns.org
+      # Defense-in-depth: block service-to-service endpoints on public ingress.
+      caddy_0.@internal.path: /internal*
+      caddy_0.respond: "@internal 404"
       caddy_0.reverse_proxy: "{{upstreams 8080}}"
       # Cloudflare Tunnel path: plain HTTP from cloudflared (see GamerBell).
       caddy_1: http://api.fitznet.org
+      caddy_1.@internal.path: /internal*
+      caddy_1.respond: "@internal 404"
       caddy_1.reverse_proxy: "{{upstreams 8080}}"
       caddy_network: fitznet
     depends_on:
@@ -147,6 +159,64 @@ services:
       caddy.reverse_proxy.stream_close_delay: 6h
       caddy_network: fitznet
 
+  # Local AI gateway (ai.fitznet.org, Fitz-Net#95/#99). Gated behind the `ai`
+  # profile so public ingress stays off until key validation is live in
+  # fitz-net-api and FITZ_AI_SERVICE_TOKEN is set in .env.
+  # Start explicitly with: docker compose --profile ai up -d fitz-net-ai
+  fitz-net-ai:
+    profiles: ["ai"]
+    image: mattlol85/fitz-net-ai:latest
+    container_name: fitz-net-ai
+    mem_limit: 512m
+    restart: unless-stopped
+    environment:
+      # Size the JVM heap from mem_limit (see docs/resource-limits.md).
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+      FITZ_AI_API_URL: ${FITZ_AI_API_URL:-http://fitz-net-api:8080}
+      # Empty default keeps non-ai `docker compose` commands working; ControlPlane
+      # fails closed (disables discovery/auth) when unset, and deploy-fitz-net-ai.sh
+      # refuses to deploy without it.
+      FITZ_AI_SERVICE_TOKEN: ${FITZ_AI_SERVICE_TOKEN:-}
+      FITZ_AI_DISCOVERY_INTERVAL: ${FITZ_AI_DISCOVERY_INTERVAL:-15s}
+      FITZ_AI_TIMEOUT: ${FITZ_AI_TIMEOUT:-10m}
+      FITZ_AI_OLLAMA_KEEP_ALIVE: ${FITZ_AI_OLLAMA_KEEP_ALIVE:-10m}
+      MANAGEMENT_SERVER_PORT: "8081"
+      FITZ_AI_BENCHMARKS: ${FITZ_AI_BENCHMARKS:-false}
+      FITZ_AI_SCORE_FILE: ${FITZ_AI_SCORE_FILE:-/data/scores.json}
+    volumes:
+      - ai_scores_data:/data
+    depends_on:
+      - fitz-net-api
+    networks:
+      - fitznet
+      - internal
+    # 8080 serves inference via Caddy; 8081 serves /actuator/health and
+    # /actuator/prometheus on private Docker networks only. Never publish ports.
+    expose:
+      - "8080"
+      - "8081"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8081/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    labels:
+      # Tunnel-only: Cloudflare terminates TLS and cloudflared sends plain HTTP.
+      caddy: http://ai.fitznet.org
+      # Defense-in-depth: block actuator and internal endpoints even on port 8080.
+      caddy.@private.path: /actuator* /internal*
+      caddy.respond: "@private 404"
+      caddy.reverse_proxy: "{{upstreams 8080}}"
+      # Disable response buffering for SSE token streaming.
+      caddy.reverse_proxy.flush_interval: "-1"
+      # Keep in-flight streams alive across unrelated container deploys/reloads.
+      caddy.reverse_proxy.stream_close_delay: 15m
+      # Align read timeout with FITZ_AI_TIMEOUT (Fitz-Net#65).
+      caddy.reverse_proxy.transport: http
+      caddy.reverse_proxy.transport.read_timeout: 10m
+      caddy_network: fitznet
+
   mongo:
     image: mongo:8.0
     container_name: fitz-net-api-mongo
@@ -201,6 +271,7 @@ services:
 volumes:
   mongo_data:
   caddy_data:
+  ai_scores_data:
 
 networks:
   fitznet:

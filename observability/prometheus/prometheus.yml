@@ -32,3 +32,11 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets: ['marine-park-relay:9464']
+
+  # fitz-net-ai gateway (TTFT, queue delay, requests/errors, worker availability).
+  # Metrics live on dedicated management port 8081, which Caddy never routes.
+  - job_name: fitz-net-ai
+    scrape_interval: 15s
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['fitz-net-ai:8081']

@@ -39,8 +39,9 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana-data:/var/lib/grafana
-      # Loki and Tempo data sources, linked both ways (docs/tracing.md).
+      # Loki, Tempo, and Prometheus data sources (docs/tracing.md, docs/ai-gateway-vm-handoff.md).
       - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
     labels:
       caddy: logs.fitznet.org
       caddy.reverse_proxy: "{{upstreams 3000}}"

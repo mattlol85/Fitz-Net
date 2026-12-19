@@ -25,6 +25,15 @@ scp scripts/proxmox/deploy-marine-park-relay.sh proxmoxvm:/tmp/
 ssh -t proxmoxvm "sudo install -m 755 /tmp/deploy-marine-park-relay.sh /opt/fitznet/scripts/ && rm /tmp/deploy-marine-park-relay.sh"
 ```
 
+## AI gateway (`fitz-net-ai`)
+
+`deploy-fitz-net-ai.sh` deploys `mattlol85/fitz-net-ai` (`ai.fitznet.org`, `profiles: ["ai"]`). Same convention as `deploy-marine-park-relay.sh`: it prints active worker jobs from private management port `8081` before restarting, runs `docker compose --profile ai up -d --no-deps fitz-net-ai`, and waits for `/actuator/health`. First-time setup, gating checklist, and rollback: [`docs/ai-gateway-vm-handoff.md`](../../docs/ai-gateway-vm-handoff.md).
+
+```bash
+scp scripts/proxmox/deploy-fitz-net-ai.sh proxmoxvm:/tmp/
+ssh -t proxmoxvm "sudo install -m 755 /tmp/deploy-fitz-net-ai.sh /opt/fitznet/scripts/ && rm /tmp/deploy-fitz-net-ai.sh"
+```
+
 ## AI-node VPN route
 
 Remote AI-node chat also requires the Docker host to route the OpenVPN subnet

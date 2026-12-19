@@ -1,0 +1,218 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Streaming latency, queue delay, errors, and worker availability for fitz-net-ai (no prompt content or secrets).",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Time to First Token (TTFT)",
+      "description": "Average and max time to first streamed token by model alias (fitz_ai_first_token_seconds). Histogram quantiles (p50/p95/p99) require Micrometer percentile histograms enabled in fitz-net-ai.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (alias) (rate(fitz_ai_first_token_seconds_sum[5m])) / clamp_min(sum by (alias) (rate(fitz_ai_first_token_seconds_count[5m])), 1e-9)",
+          "legendFormat": "{{alias}} avg"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (alias) (fitz_ai_first_token_seconds_max)",
+          "legendFormat": "{{alias}} max"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Queue / Scheduling Delay",
+      "description": "Average and max delay from request admission until worker assignment or first event (fitz_ai_queue_delay_seconds).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (alias) (rate(fitz_ai_queue_delay_seconds_sum[5m])) / clamp_min(sum by (alias) (rate(fitz_ai_queue_delay_seconds_count[5m])), 1e-9)",
+          "legendFormat": "{{alias}} avg"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (alias) (fitz_ai_queue_delay_seconds_max)",
+          "legendFormat": "{{alias}} max"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Request Outcomes Rate",
+      "description": "Requests per second by alias, outcome (completed/cancelled/error), and error_type (fitz_ai_requests_total).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (alias, outcome, error_type) (rate(fitz_ai_requests_total[5m]))",
+          "legendFormat": "{{alias}} / {{outcome}} / {{error_type}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Error Rate by Type",
+      "description": "Failed inference requests per second (fitz_ai_requests_total{outcome=\"error\"} and fitz_ai_errors_total).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (alias, error_type) (rate(fitz_ai_requests_total{outcome=\"error\"}[5m]))",
+          "legendFormat": "{{alias}} / {{error_type}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(fitz_ai_errors_total[5m]))",
+          "legendFormat": "total errors"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Available Workers by Pool",
+      "description": "Online, fresh, idle workers with at least one runnable non-cloud model (fitz_ai_workers_available).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 16 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "fitz_ai_workers_available",
+          "legendFormat": "pool={{pool}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Active Worker Jobs",
+      "description": "Active jobs across online, fresh workers unioned with locally reserved gateway slots (fitz_ai_worker_active_jobs).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 16 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "fitz_ai_worker_active_jobs",
+          "legendFormat": "active jobs"
+        }
+      ]
+    }
+  ],
+  "refresh": "15s",
+  "schemaVersion": 39,
+  "tags": ["fitz-net", "ai", "streaming"],
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Fitz-Net AI Gateway",
+  "uid": "fitz-net-ai-gateway",
+  "version": 1
+}
