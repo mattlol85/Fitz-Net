@@ -37,3 +37,12 @@ datasources:
             value: container
         customQuery: true
         query: '{$${__tags}} |= "$${__trace.traceId}"'
+
+  - name: prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    jsonData:
+      httpMethod: POST
+      timeInterval: 15s
