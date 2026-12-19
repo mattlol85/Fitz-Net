@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai.fitznet.org/schemas/v1/routing-event.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "requestId",
+    "sequence",
+    "at",
+    "type",
+    "assignments",
+    "reason"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "requestId": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "type": {
+      "enum": [
+        "assigned",
+        "reassigned",
+        "terminated"
+      ]
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workerId",
+          "model"
+        ],
+        "properties": {
+          "workerId": { "type": "string", "minLength": 1 },
+          "model": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "reason": {
+      "enum": [
+        "eligible",
+        "failover",
+        "completed",
+        "cancelled",
+        "failed",
+        "deadline",
+        "no_capacity"
+      ]
+    }
+  },
+  "if": {
+    "properties": {
+      "type": {
+        "const": "terminated"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "assignments": {
+        "maxItems": 0
+      },
+      "reason": {
+        "enum": [
+          "completed",
+          "cancelled",
+          "failed",
+          "deadline",
+          "no_capacity"
+        ]
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "assignments": {
+        "minItems": 1
+      },
+      "reason": {
+        "enum": [
+          "eligible",
+          "failover"
+        ]
+      }
+    }
+  }
+}

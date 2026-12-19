@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai.fitznet.org/schemas/v1/inventory.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "workerId",
+    "poolId",
+    "lastHeartbeatAt",
+    "status",
+    "models"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "workerId": { "type": "string", "minLength": 1 },
+    "poolId": { "type": "string", "minLength": 1 },
+    "lastHeartbeatAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "enum": [
+        "ONLINE",
+        "BUSY",
+        "OFFLINE"
+      ]
+    },
+    "activeJobs": { "type": "integer", "minimum": 0 },
+    "cpu": { "type": "string", "minLength": 1 },
+    "gpu": { "type": "string", "minLength": 1 },
+    "freeRamMiB": { "type": "integer", "minimum": 0 },
+    "freeVramMiB": { "type": "integer", "minimum": 0 },
+    "freeUnifiedMiB": { "type": "integer", "minimum": 0 },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "digest": { "type": "string", "minLength": 1 },
+          "loaded": {
+            "type": "boolean"
+          },
+          "contextLength": { "type": "integer", "minimum": 1 },
+          "tools": {
+            "type": "boolean"
+          },
+          "images": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
