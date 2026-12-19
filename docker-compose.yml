@@ -74,6 +74,7 @@ services:
       FITZ_AI_SERVICE_TOKEN: ${FITZ_AI_SERVICE_TOKEN:-}
       FITZ_AI_GATEWAY_ENABLED: ${FITZ_AI_GATEWAY_ENABLED:-false}
       FITZ_AI_GATEWAY_URL: ${FITZ_AI_GATEWAY_URL:-http://fitz-net-ai:8080}
+      FITZ_AI_GATEWAY_TIMEOUT: ${FITZ_AI_GATEWAY_TIMEOUT:-10m}
       FITZ_AI_DAILY_LIMIT: ${FITZ_AI_DAILY_LIMIT:-500}
     networks:
       - fitznet
@@ -85,9 +86,14 @@ services:
     labels:
       # Legacy direct path (router 80/443 -> Caddy, Let's Encrypt cert).
       caddy_0: api.fitznet.doomdns.org
+      # Defense-in-depth: block service-to-service endpoints on public ingress.
+      caddy_0.@internal.path: /internal*
+      caddy_0.respond: "@internal 404"
       caddy_0.reverse_proxy: "{{upstreams 8080}}"
       # Cloudflare Tunnel path: plain HTTP from cloudflared (see GamerBell).
       caddy_1: http://api.fitznet.org
+      caddy_1.@internal.path: /internal*
+      caddy_1.respond: "@internal 404"
       caddy_1.reverse_proxy: "{{upstreams 8080}}"
       caddy_network: fitznet
     depends_on:
