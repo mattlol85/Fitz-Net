@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai.fitznet.org/schemas/v1/inference.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "requestId",
+    "alias",
+    "deadline",
+    "messages",
+    "stream"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "requestId": { "type": "string", "minLength": 1 },
+    "alias": {
+      "enum": [
+        "fitz-auto",
+        "fitz-agent"
+      ]
+    },
+    "deadline": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "content"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "system",
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "stream": {
+      "type": "boolean"
+    }
+  }
+}
