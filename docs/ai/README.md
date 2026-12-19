@@ -6,6 +6,9 @@ JSON Schema 2020-12 contracts describe internal messages. Schema IDs are
 identifiers. Validate against the checked-in files offline. Breaking changes
 require a new version directory.
 
+Run `pwsh -File scripts/test-ai-contracts.ps1` from the hub root with
+PowerShell 7.4+ to check valid messages and examples that must be rejected.
+
 * [Inference](v1/inference.schema.json) covers the initial text request after
   authentication. Keep one request ID and absolute deadline across attempts.
   The client picks an alias. Only the scheduler chooses a physical model.

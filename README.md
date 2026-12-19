@@ -84,6 +84,7 @@ Every Spring service exposes each REST endpoint as a gRPC RPC too (port 9090, in
 | [Fitz-Net](https://github.com/mattlol85/Fitz-Net) | This repo — compose files, deploy scripts, AI-node installer, docs, Claude Code agents |
 | [fitz-net-website](https://github.com/mattlol85/fitz-net-website) | React SPA served at [fitznet.org](https://fitznet.org) |
 | [fitz-net-api](https://github.com/mattlol85/fitz-net-api) | REST + gRPC API: auth, permissions, AI chat, node enrollment, LiveBoard, Joenet proxy |
+| [fitz-net-ai](docs/ai/README.md) | Local inference gateway in development — [routing and worker contracts](docs/ai/v1) |
 | [GamerBell](https://github.com/mattlol85/GamerBell) | WebSocket relay and OTA firmware server for the ESP32 bells |
 | [Esp32FitznetBell](https://github.com/mattlol85/Esp32FitznetBell) | ESP32 bell firmware (OLED, captive-portal setup, OTA) |
 | [Fitz-Bot](https://github.com/mattlol85/Fitz-Bot) | Discord bot — milestones, Radarr/Sonarr, Minecraft whitelist |
