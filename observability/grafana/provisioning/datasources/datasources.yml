@@ -13,10 +13,11 @@ datasources:
     url: http://loki:3100
     isDefault: true
     jsonData:
-      # The 32-hex [trace id] in an API log line becomes a link to its trace.
+      # The 32-hex trace id in a log line becomes a link to its trace: [id] in
+      # fitz-net-api's text logs, "trace_id":"id" in GamerBell's JSON.
       derivedFields:
         - name: TraceID
-          matcherRegex: '\[([0-9a-f]{32})\]'
+          matcherRegex: '(?:\[|"trace_id":")([0-9a-f]{32})[\]"]'
           url: '$${__value.raw}'
           urlDisplayLabel: View trace
           datasourceUid: tempo
