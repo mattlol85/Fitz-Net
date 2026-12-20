@@ -63,3 +63,27 @@ The live compose files have drifted from this repo ([resource-limits.md](resourc
 3. **API settings** (`/opt/fitznet/compose.yml`): add the `OTEL_*` variables and the new `mem_limit`, then run `docker compose up -d --no-deps fitz-net-api`.
 
 To turn tracing off, set `OTEL_JAVAAGENT_ENABLED` to `"false"` and recreate the container.
+
+### Fitz-Bot on the Raspberry Pi
+
+Fitz-Bot runs on the Pi (`192.168.1.220`), outside Docker, so it can't reach Tempo over the `fitznet` network. Tempo publishes 4318 on the VM's LAN address for it, and only there. 3200 stays unpublished.
+
+- The bot's deploy turns tracing on when the Fitz-Bot repository variable `OTEL_EXPORTER_OTLP_ENDPOINT` is set (it's `http://192.168.1.59:4318`), then redeploy. Spans arrive as `resource.service.name = "fitz-bot"`.
+- Since v0.31.0, HTTP and gRPC requests to the bot are traced, with the correlation id in `span."http.response.header.x-correlation-id"`. Discord interactions such as `/whitelist` aren't yet.
+- On the VM the port comes from `/home/deploy/observability/docker-compose.override.yml`, because the live compose has drifted. The folder belongs to `deploy`, so write the file with `sudo tee`:
+
+  ```yaml
+  services:
+    tempo:
+      ports:
+        - "192.168.1.59:4318:4318"
+  ```
+
+  Then run `docker compose up -d tempo` (it should say the container was recreated). `docker port tempo` should print `4318/tcp -> 192.168.1.59:4318`.
+- Check it from the Pi. This prints `200`:
+
+  ```bash
+  curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/json' -d '{}' http://192.168.1.59:4318/v1/traces
+  ```
+
+- 4318 has no auth. Anything on the home network can send spans to it, and so can OpenVPN AI-node clients, which get a route to `192.168.1.59`. Nothing can read traces through it. Docker-published ports skip `ufw`, so `ufw` rules for the Pi don't narrow this (a `DOCKER-USER` iptables rule would). Never forward 4318 on the router.

@@ -63,11 +63,15 @@ services:
     volumes:
       - ./tempo/config.yml:/etc/tempo/config.yml:ro
       - tempo-data:/var/tempo
-    # No auth, so no published ports: Grafana queries 3200 over the default
-    # network and the apps send OTLP to 4318 over fitznet.
+    # No auth. Grafana queries 3200 over the default network and the apps send
+    # OTLP to 4318 over fitznet. Fitz-Bot runs on the Raspberry Pi, outside
+    # Docker, so 4318 is also published on the VM's LAN address (never on the
+    # router). 3200 stays unpublished. See docs/tracing.md.
     expose:
       - "3200"
       - "4318"
+    ports:
+      - "192.168.1.59:4318:4318"
     networks:
       - default
       - fitznet
